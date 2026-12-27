@@ -1,10 +1,9 @@
-// emoteMenu.js - Live Emote-Vorschlagsliste wie in Chatterino (":emote" oder direkt tippen)
 
 (function () {
   'use strict';
 
   const HELIX_BASE = 'https://' + 'api.twitch.tv' + '/helix';
-  const twitchEmotes = new Map(); // code -> { code, url, source: 'twitch' }
+  const twitchEmotes = new Map(); 
   let twitchLoaded = false;
 
   let popupEl = null;
@@ -51,7 +50,7 @@
       });
       twitchLoaded = true;
     } catch {
-      // Netzwerkfehler still abfangen
+
     }
   }
 
@@ -111,7 +110,6 @@
       });
     }
 
-    // Eigene / freigeschaltete Twitch-Emotes
     twitchEmotes.forEach((meta, code) => {
       if (q && !code.toLowerCase().includes(q)) return;
       if (!seen.has(code)) seen.set(code, meta);
@@ -225,7 +223,6 @@
     input.addEventListener('input', () => updateFromInput(input));
     input.addEventListener('blur', () => setTimeout(hidePopup, 120));
 
-    // Capture-Phase, damit Enter/Tab/Pfeile zuerst die offene Emote-Liste bedienen
     input.addEventListener(
       'keydown',
       (e) => {
