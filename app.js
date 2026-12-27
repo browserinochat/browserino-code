@@ -649,7 +649,10 @@ parent.appendChild(img);
 
       if (tabId === chatState.activeTab) {
         btn.classList.add('active');
+      } else if (unread > 0) {
+        btn.classList.add('unread');
       }
+
 
       let touchHoldTimer = null;
       let touchDragging = false;
