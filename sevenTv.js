@@ -1,4 +1,4 @@
-// sevenTv.js - 7TV Emotes, 7TV Name-Paints & Twitch Emote Fragments
+// 7tv
 
 (function () {
   'use strict';
@@ -95,7 +95,7 @@
         if (entry) globalEmotes.set(entry.code, entry);
       });
     } catch {
-      // Netzwerkfehler still abfangen
+
     }
   }
 
@@ -117,7 +117,7 @@
       });
       channelEmotes.set(login, map);
     } catch {
-      // Kanal hat ggf. kein 7TV-Profil
+   
     }
   }
 
