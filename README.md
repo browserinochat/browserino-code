@@ -34,3 +34,7 @@ Parts of this project (debugging and parts of the Windows Installer) were create
 ## Privacy & Local Storage
 
 Settings, open channels, tab order, pinned messages, and local chat history are stored in your browser (`localStorage`). Secrets such as the admin password and the private signing key for desktop releases live exclusively in Cloudflare Workers and GitHub Actions Secrets and are not part of this repository.
+
+## Badge API
+
+[https://browserino-badges.browserino.workers.dev](https://browserino-badges.browserino.workers.dev)
