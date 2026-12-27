@@ -1,11 +1,10 @@
-// twitchBadges.js - Twitch Global-, Kanal-, Sub-, Mod- und VIP-Badges
 
 (function () {
   'use strict';
 
   const HELIX_BASE = 'https://' + 'api.twitch.tv' + '/helix';
-  const globalMap = new Map(); // "set_id/id" -> { title, url }
-  const channelMaps = new Map(); // channelLogin -> Map<"set_id/id", { title, url }>
+  const globalMap = new Map();
+  const channelMaps = new Map(); 
   let globalLoaded = false;
 
   function indexBadgeSets(targetMap, sets) {
@@ -39,9 +38,7 @@
       globalMap.clear();
       indexBadgeSets(globalMap, json.data);
       globalLoaded = true;
-    } catch {
-      // Netzwerkfehler still abfangen
-    }
+    } catch
   }
 
   async function loadChannelBadges(channelLogin, broadcasterId) {
@@ -67,7 +64,7 @@
       indexBadgeSets(map, json.data);
       channelMaps.set(login, map);
     } catch {
-      // Netzwerkfehler still abfangen
+    
     }
   }
 
