@@ -1,4 +1,4 @@
-// twitch.js - Twitch OAuth, Helix Chat API & Robotty Recent Messages
+// Twitch OAuth & Recent Messages
 
 (function () {
   'use strict';
