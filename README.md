@@ -26,6 +26,11 @@ A compact, Chatterino-inspired Twitch chat client for desktop browsers, mobile d
 - `homiesBadges.js`, `extraBadges.js`, `customBadges.js`, `pronouns.js` – Client badges, custom badges, and pronouns
 - `help.html` – Help and documentation page
 
+
+## AI Disclaimer
+
+Parts of this project (debugging and parts of the Windows Installer) were created with the help of AI and subsequently adapted, tested, and integrated by me.
+
 ## Privacy & Local Storage
 
 Settings, open channels, tab order, pinned messages, and local chat history are stored in your browser (`localStorage`). Secrets such as the admin password and the private signing key for desktop releases live exclusively in Cloudflare Workers and GitHub Actions Secrets and are not part of this repository.
