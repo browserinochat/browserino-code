@@ -1,4 +1,4 @@
-// homiesBadges.js - Alle 3 Chatterino-Homies-Badge-Listen (exakt wie in HomiesBadges.cpp)
+
 
 (function () {
   'use strict';
@@ -9,7 +9,7 @@
     { name: 'badges2', url: 'https://itzalex.github.io/badges2' }
   ];
 
-  const userBadges = new Map(); // userId -> Array<{ title, url }>
+  const userBadges = new Map();
   let loaded = false;
 
   function addBadge(rawUserId, badge) {
@@ -34,12 +34,11 @@
         url: String(url)
       };
 
-      // Format Liste 1 (api/badges/list): einzelnes Feld "userId"
+  
       if (entry.userId) {
         addBadge(entry.userId, meta);
       }
 
-      // Format Liste 2 & 3 (itzalex.github.io/badges & badges2): Array "users"
       if (Array.isArray(entry.users)) {
         entry.users.forEach((uid) => addBadge(uid, meta));
       }
