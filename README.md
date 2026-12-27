@@ -37,4 +37,4 @@ Settings, open channels, tab order, pinned messages, and local chat history are 
 
 ## Badge API
 
-[https://browserino-badges.browserino.workers.dev](https://browserino-badges.browserino.workers.dev)
+[https://browserino-badges.browserino.workers.dev/api/badges](https://browserino-badges.browserino.workers.dev/api/badges)
