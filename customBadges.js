@@ -1,4 +1,3 @@
-// customBadges.js - Eigene Badges mit manueller Admin-Prüfung
 
 (function () {
   'use strict';
