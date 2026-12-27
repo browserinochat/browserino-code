@@ -6,7 +6,7 @@ A compact, Chatterino-inspired Twitch chat client for desktop browsers, mobile d
 
 - **Web App (Desktop & Mobile):** `https://chat.browserino.workers.dev/`
 - **Windows Installer (x64, NSIS):** Available via [GitHub Releases](https://github.com/browserinochat/browserino/releases)
-- **Help & Documentation:** Available inside the app under **⚙ Settings → Help & Docs** (`/help.html`)
+- **Help & Documentation:** Available inside the app under **[⚙ Settings → Help & Docs](https://chat.browserino.workers.dev/help)**
 
 ## Features
 
