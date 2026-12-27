@@ -1,4 +1,4 @@
-// settings.js - Vollständiger Chatterino-Settings-Tab (localStorage + Live-CSS + JSON-Backup)
+
 
 (function () {
   'use strict';
@@ -110,7 +110,7 @@
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(currentSettings));
     } catch {
-      // Speicherlimit still abfangen
+
     }
     applySettingsCss(currentSettings);
     window.dispatchEvent(new CustomEvent('chatterino:settings-changed', { detail: currentSettings }));
@@ -709,7 +709,7 @@
       btnBar.append(uploadBtn, clearOwnBtn);
       pane.append(fileInput, titleInput, targetInput, btnBar, status);
 
-      // Admin-Prüfliste (nur sichtbar, wenn dein Twitch-Konto ADMIN_USER_ID entspricht)
+     
       const queueWrap = document.createElement('div');
       pane.appendChild(queueWrap);
 
@@ -726,22 +726,6 @@
             statsLine.style.cssText = 'font-size:12px;color:#adadb8;margin-bottom:8px;';
             queueWrap.appendChild(statsLine);
 
-            const tc = window.twitchChat;
-            if (tc && tc.token) {
-              const statsUrl =
-                'https://' + 'browserino-badges.hp1234.workers.dev' + '/api/stats';
-              fetch(statsUrl, {
-                headers: { Authorization: 'Bearer ' + tc.token }
-              })
-                .then((r) => (r.ok ? r.json() : null))
-                .then((st) => {
-                  const days = (st && st.days) || {};
-                  const today = new Date().toISOString().slice(0, 10);
-                  const total = Object.values(days).reduce((sum, n) => sum + Number(n || 0), 0);
-                  statsLine.textContent =
-                    'Anonyme Starts – Heute: ' + Number(days[today] || 0) + ' • Gesamt: ' + total;
-                })
-                .catch(() => {});
             }
 
             queueWrap.appendChild(heading);
