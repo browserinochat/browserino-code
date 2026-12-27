@@ -790,14 +790,14 @@ parent.appendChild(img);
 
     if (chatState.activeTab === id) {
       appendToActiveDom(message, false);
-    } else {
+    } else if (!message.historical) {
       target.unread = (target.unread || 0) + 1;
     }
 
     if (id !== 'merged' && id !== 'mentions' && chatState.splits.merged) {
       if (chatState.activeTab === 'merged') {
         appendToActiveDom(message, true);
-      } else {
+      } else if (!message.historical) {
         chatState.splits.merged.unread = (chatState.splits.merged.unread || 0) + 1;
       }
     }
@@ -810,7 +810,7 @@ parent.appendChild(img);
       }
       if (chatState.activeTab === 'mentions') {
         appendToActiveDom(message, true);
-      } else {
+      } else if (!message.historical) {
         mentionsSplit.unread = (mentionsSplit.unread || 0) + 1;
       }
     }
