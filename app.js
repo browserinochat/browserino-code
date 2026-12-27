@@ -1,4 +1,3 @@
-// Module Chat Client - app.js (Komplett & fehlerfrei)
 
 (function () {
   'use strict';
@@ -38,7 +37,7 @@
   let tabRenderQueued = false;
   let scrollQueued = false;
   let draggedTabId = null;
-  const liveChannels = new Map(); // login -> { title, game, viewers }
+  const liveChannels = new Map();
 
   async function refreshLiveStatuses() {
     const tc = window.twitchChat;
@@ -78,7 +77,7 @@
 
       scheduleTabBarRender();
     } catch {
-      // Netzwerkfehler still abfangen, damit der Chat weiterläuft
+
     }
   }
 
