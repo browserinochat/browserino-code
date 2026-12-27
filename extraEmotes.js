@@ -1,4 +1,4 @@
-// extraEmotes.js - BetterTTV (BTTV) & FrankerFaceZ (FFZ) Emotes
+// BTTV/FFZ
 
 (function () {
   'use strict';
@@ -7,8 +7,8 @@
   const BTTV_CDN = 'https://' + 'cdn.betterttv.net' + '/emote';
   const FFZ_API = 'https://' + 'https://frankerfacez.com' + '/v1';
 
-  const globalExtra = new Map(); // code -> Emote
-  const channelExtra = new Map(); // channelLogin -> Map<code, Emote>
+  const globalExtra = new Map();
+  const channelExtra = new Map(); 
 
   function makeBttvEmote(item) {
     if (!item || !item.id || !item.code) return null;
@@ -35,7 +35,7 @@
   }
 
   async function loadGlobalExtraEmotes() {
-    // BTTV Global
+
     try {
       const res = await fetch(`${BTTV_API}/cached/emotes/global`);
       if (res.ok) {
@@ -46,10 +46,10 @@
         });
       }
     } catch {
-      // Netzwerkfehler still abfangen
+
     }
 
-    // FFZ Global
+
     try {
       const res = await fetch(`${FFZ_API}/set/global`);
       if (res.ok) {
@@ -65,7 +65,7 @@
         });
       }
     } catch {
-      // Netzwerkfehler still abfangen
+
     }
   }
 
@@ -75,7 +75,7 @@
 
     const map = channelExtra.get(login) || new Map();
 
-    // BTTV Kanal- & Shared-Emotes
+  
     try {
       const res = await fetch(`${BTTV_API}/cached/users/twitch/${encodeURIComponent(twitchUserId)}`);
       if (res.ok) {
@@ -89,10 +89,10 @@
         });
       }
     } catch {
-      // Kanal hat ggf. kein BTTV-Profil
+  
     }
 
-    // FFZ Kanal-Emotes
+
     try {
       const res = await fetch(`${FFZ_API}/room/id/${encodeURIComponent(twitchUserId)}`);
       if (res.ok) {
@@ -107,13 +107,13 @@
         });
       }
     } catch {
-      // Kanal hat ggf. kein FFZ-Profil
+
     }
 
     channelExtra.set(login, map);
   }
 
-  // In window.sevenTv einklinken, damit app.js und Tab-Autocomplete automatisch alle Quellen nutzen
+
   if (window.sevenTv) {
     const prevLookup = window.sevenTv.lookupEmote;
     const prevCodes = window.sevenTv.getEmoteCodes;
