@@ -1,4 +1,4 @@
-// userCard.js - Usercard beim Klick auf einen Nutzernamen inkl. Mod-Aktionen & Verlauf
+
 
 (function () {
   'use strict';
@@ -284,7 +284,7 @@
     card.appendChild(modBar);
     card.appendChild(statusEl);
 
-    // Letzte Nachrichten dieses Nutzers im Kanal (inkl. gelöschter Zeilen)
+    
     const listWrap = document.createElement('div');
     listWrap.style.cssText = 'overflow-y:auto;padding:8px 10px;display:flex;flex-direction:column;gap:5px;';
 
