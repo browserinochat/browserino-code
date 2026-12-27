@@ -1,11 +1,11 @@
-// sevenTvCosmetics.js - 7TV v4 GraphQL Name-Paints & Badges mit Sitzungs-Cache
+
 
 (function () {
   'use strict';
 
   const GQL_URL = 'https://' + '7tv.io' + '/v4/gql';
-  const cacheByTwitchId = new Map(); // twitchId -> { paint, badge }
-  const pendingByTwitchId = new Map(); // twitchId -> Array<callback>
+  const cacheByTwitchId = new Map();
+  const pendingByTwitchId = new Map(); 
 
   const STYLE_FIELDS = `
     style {
