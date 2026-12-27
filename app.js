@@ -920,8 +920,9 @@ refreshLiveStatuses();
       });
     }
   } catch {
-    // gespeicherte Liste ignorieren, falls ungültig
+  
   }
+
 
   window.addMessage = addMessage;
   window.markMessageDeleted = markMessageDeleted;
