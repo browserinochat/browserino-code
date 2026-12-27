@@ -1,9 +1,9 @@
-// extraBadges.js - Chatterino2-, FFZ-, BTTV- und DankChat-Badges (einmalig beim Start geladen)
+// Chatterino/FFZ/BTTV/Dankchat
 
 (function () {
   'use strict';
 
-  const badgesByUser = new Map(); // twitchUserId -> Array<{ title, url, source }>
+  const badgesByUser = new Map();
 
   function addBadge(userId, badge) {
     const uid = String(userId || '').trim();
@@ -40,7 +40,7 @@
         });
       });
     } catch {
-      // Netzwerk- oder CORS-Fehler still abfangen
+
     }
   }
 
@@ -71,7 +71,7 @@
         uids.forEach((uid) => addBadge(uid, def));
       });
     } catch {
-      // Netzwerk- oder CORS-Fehler still abfangen
+
     }
   }
 
@@ -94,7 +94,7 @@
         });
       });
     } catch {
-      // Netzwerk- oder CORS-Fehler still abfangen
+    
     }
   }
 
@@ -115,7 +115,7 @@
         });
       });
     } catch {
-      // Netzwerk- oder CORS-Fehler still abfangen
+  
     }
   }
 
