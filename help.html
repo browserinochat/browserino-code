@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Browserino – Hilfe & Docs</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 24px 16px;
+      background: #111111;
+      color: #e6e6e6;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      line-height: 1.55;
+    }
+    main {
+      max-width: 820px;
+      margin: 0 auto;
+    }
+    h1, h2 {
+      color: #ffffff;
+      border-bottom: 1px solid #2c2c2c;
+      padding-bottom: 6px;
+    }
+    h1 {
+      font-size: 22px;
+      margin-top: 6px;
+    }
+    h2 {
+      font-size: 16px;
+      margin-top: 18px;
+    }
+    p, li {
+      font-size: 14px;
+      color: #dcdcdc;
+    }
+    ul {
+      padding-left: 20px;
+      margin: 6px 0 12px 0;
+    }
+    .card {
+      background: #191919;
+      border: 1px solid #2c2c2c;
+      padding: 14px 16px;
+      margin: 14px 0;
+    }
+    input, textarea, button {
+      background: #232323;
+      color: #e6e6e6;
+      border: 1px solid #3a3a44;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-family: inherit;
+    }
+    textarea {
+      width: 100%;
+      box-sizing: border-box;
+      min-height: 260px;
+      font-family: Consolas, monospace;
+      line-height: 1.45;
+      margin-top: 8px;
+      resize: vertical;
+    }
+    button {
+      cursor: pointer;
+    }
+    button.primary {
+      background: #4a90e2;
+      border-color: #4a90e2;
+      color: #ffffff;
+    }
+    .pending-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 0;
+      border-bottom: 1px solid #26262c;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+        <a href="./index.html" style="color:#4a90e2;text-decoration:none;">← Zurück zum Chat</a>
+        <div id="topHelpLinks" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"></div>
+      </div>
+      <span id="updatedAtLabel" style="font-size:12px;color:#8a8a8a;"></span>
+    </div>
+
+    <section class="card" id="helpContent">Lade Hilfe-Seite...</section>
+
+    <details class="card" id="adminBox">
+      <summary style="cursor:pointer;font-weight:600;">Admin-Bereich</summary>
+
+      <form id="adminLoginForm" style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
+        <input id="adminPasswordInput" type="password" placeholder="Admin-Passwort" required style="flex:1;min-width:200px;" />
+        <button class="primary" type="submit">Anmelden</button>
+        <button id="adminLogoutBtn" type="button" style="display:none;">Abmelden</button>
+      </form>
+
+      <div id="adminStatus" style="font-size:12px;color:#adadb8;margin-top:8px;"></div>
+
+      <div id="adminPanel" style="display:none;margin-top:14px;">
+        <h2>Hilfe-Seite bearbeiten</h2>
+        <div style="font-size:12px;color:#9a9a9a;">
+          Formatierung: <code># Überschrift</code>, <code>## Unterüberschrift</code>, <code>- Listenpunkt</code>
+        </div>
+        <textarea id="helpEditor"></textarea>
+        <div style="display:flex;align-items:center;gap:10px;margin-top:8px;">
+          <button id="saveHelpBtn" class="primary" type="button">Änderungen speichern</button>
+          <span id="saveHelpStatus" style="font-size:12px;color:#adadb8;"></span>
+        </div>
+        <h2>Links oben links verwalten</h2>
+        <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px;">
+          <label for="linkTitleInput" style="font-weight:600;font-size:13px;">Titel verlinken</label>
+          <input id="linkTitleInput" type="text" maxlength="60" placeholder="z. B. GitHub" />
+          <span style="font-size:11px;color:#9a9a9a;">Text, der für den Link angezeigt wird</span>
+
+          <label for="linkUrlInput" style="font-weight:600;font-size:13px;margin-top:6px;">URL verlinken</label>
+          <input id="linkUrlInput" type="url" placeholder="https://..." />
+          <span style="font-size:11px;color:#9a9a9a;">Wohin soll der Link führen? Vollständige URL mit https:// eingeben</span>
+
+          <div style="display:flex;justify-content:flex-end;margin-top:4px;">
+            <button id="addHelpLinkBtn" class="primary" type="button" style="border-radius:999px;padding:6px 14px;">Hinzufügen</button>
+          </div>
+        </div>
+        <div id="adminHelpLinksList" style="margin-top:10px;"></div>
+
+        <h2>Statistik & Badge-Prüfungen</h2>
+        <div id="adminStats" style="font-size:13px;margin-bottom:10px;"></div>
+        <div id="adminQueue"></div>
+      </div>
+    </details>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const WORKER_BASE = 'https://' + 'browserino-badges.browserino.workers.dev';
+      const SESSION_KEY = 'browserino_admin_key_session';
+
+      const contentEl = document.getElementById('helpContent');
+      const updatedEl = document.getElementById('updatedAtLabel');
+      const form = document.getElementById('adminLoginForm');
+      const pwInput = document.getElementById('adminPasswordInput');
+      const logoutBtn = document.getElementById('adminLogoutBtn');
+      const statusEl = document.getElementById('adminStatus');
+      const panelEl = document.getElementById('adminPanel');
+      const editorEl = document.getElementById('helpEditor');
+      const saveBtn = document.getElementById('saveHelpBtn');
+      const saveStatusEl = document.getElementById('saveHelpStatus');
+      const statsEl = document.getElementById('adminStats');
+      const queueEl = document.getElementById('adminQueue');
+
+      let rawHelpText = '';
+      let helpLinks = [];
+      const topLinksEl = document.getElementById('topHelpLinks');
+      const linkTitleInput = document.getElementById('linkTitleInput');
+      const linkUrlInput = document.getElementById('linkUrlInput');
+      const addHelpLinkBtn = document.getElementById('addHelpLinkBtn');
+      const adminLinksListEl = document.getElementById('adminHelpLinksList');
+
+      function renderTopLinks() {
+        topLinksEl.innerHTML = '';
+        helpLinks.forEach((item) => {
+          const a = document.createElement('a');
+          a.href = item.url;
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+          a.textContent = item.title;
+          a.style.cssText = 'color:#bf94ff;text-decoration:none;font-size:13px;font-weight:600;';
+          topLinksEl.appendChild(a);
+        });
+      }
+
+      async function saveHelpLinksToWorker(nextLinks) {
+        const key = getKey();
+        if (!key) return;
+        const res = await fetch(WORKER_BASE + '/api/help', {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Admin-Key': key
+          },
+          body: JSON.stringify({ content: rawHelpText, links: nextLinks })
+        });
+        if (!res.ok) return;
+        const saved = await res.json();
+        helpLinks = Array.isArray(saved.links) ? saved.links : nextLinks;
+        renderTopLinks();
+        renderAdminLinksList();
+      }
+
+      function renderAdminLinksList() {
+        adminLinksListEl.innerHTML = '';
+        helpLinks.forEach((item, idx) => {
+          const row = document.createElement('div');
+          row.className = 'pending-row';
+          const info = document.createElement('div');
+          info.style.cssText = 'flex:1;font-size:12px;';
+          info.textContent = item.title + ' — ' + item.url;
+          const rmBtn = document.createElement('button');
+          rmBtn.type = 'button';
+          rmBtn.textContent = 'Entfernen';
+          rmBtn.onclick = () => {
+            const next = helpLinks.filter((_, i) => i !== idx);
+            saveHelpLinksToWorker(next);
+          };
+          row.append(info, rmBtn);
+          adminLinksListEl.appendChild(row);
+        });
+      }
+
+      addHelpLinkBtn.addEventListener('click', () => {
+        const title = linkTitleInput.value.trim();
+        const url = linkUrlInput.value.trim();
+        if (!title || !/^https?:\/\//i.test(url)) return;
+        linkTitleInput.value = '';
+        linkUrlInput.value = '';
+        saveHelpLinksToWorker([...helpLinks, { title, url }]);
+      });
+
+
+      function getKey() {
+        return sessionStorage.getItem(SESSION_KEY) || '';
+      }
+
+      function renderSimpleMarkup(text) {
+        contentEl.innerHTML = '';
+        const lines = String(text || '').replace(/\r\n/g, '\n').split('\n');
+        let currentList = null;
+
+        lines.forEach((rawLine) => {
+          const line = rawLine.trim();
+          if (!line) {
+            currentList = null;
+            return;
+          }
+          if (line.startsWith('# ')) {
+            currentList = null;
+            const h1 = document.createElement('h1');
+            h1.textContent = line.slice(2).trim();
+            contentEl.appendChild(h1);
+            return;
+          }
+          if (line.startsWith('## ')) {
+            currentList = null;
+            const h2 = document.createElement('h2');
+            h2.textContent = line.slice(3).trim();
+            contentEl.appendChild(h2);
+            return;
+          }
+          if (line.startsWith('- ') || line.startsWith('* ')) {
+            if (!currentList) {
+              currentList = document.createElement('ul');
+              contentEl.appendChild(currentList);
+            }
+            const li = document.createElement('li');
+            li.textContent = line.slice(2).trim();
+            currentList.appendChild(li);
+            return;
+          }
+          currentList = null;
+          const p = document.createElement('p');
+          p.textContent = line;
+          contentEl.appendChild(p);
+        });
+      }
+
+      async function loadHelpDocument() {
+        try {
+          const res = await fetch(WORKER_BASE + '/api/help');
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          rawHelpText = String(data.content || '');
+          helpLinks = Array.isArray(data.links) ? data.links : [];
+          renderTopLinks();
+          renderAdminLinksList();
+          renderSimpleMarkup(rawHelpText);
+          if (!editorEl.value) {
+            editorEl.value = rawHelpText;
+          }
+          updatedEl.textContent = data.updatedAt
+            ? 'Zuletzt aktualisiert: ' + new Date(data.updatedAt).toLocaleString('de-DE')
+            : '';
+        } catch {
+          contentEl.textContent = 'Hilfe-Inhalt konnte nicht geladen werden.';
+        }
+      }
+
+      async function loadAdminData() {
+        const key = getKey();
+        if (!key) return;
+
+        statusEl.textContent = 'Prüfe Zugang...';
+        try {
+          const pendingRes = await fetch(WORKER_BASE + '/api/badges/pending', {
+            headers: { 'X-Admin-Key': key }
+          });
+          if (pendingRes.status === 403 || pendingRes.status === 401) {
+            sessionStorage.removeItem(SESSION_KEY);
+            logoutBtn.style.display = 'none';
+            panelEl.style.display = 'none';
+            statusEl.textContent = 'Falsches Admin-Passwort.';
+            return;
+          }
+
+          const pendingData = await pendingRes.json();
+          logoutBtn.style.display = 'inline-block';
+          panelEl.style.display = 'block';
+          editorEl.value = rawHelpText;
+          statusEl.textContent = 'Als Admin angemeldet.';
+
+          const statsRes = await fetch(WORKER_BASE + '/api/stats', {
+            headers: { 'X-Admin-Key': key }
+          });
+          if (statsRes.ok) {
+            const st = await statsRes.json();
+            const days = (st && st.days) || {};
+            const today = new Date().toISOString().slice(0, 10);
+            const total = Object.values(days).reduce((sum, n) => sum + Number(n || 0), 0);
+            statsEl.textContent =
+              'Anonyme Starts – Heute: ' + Number(days[today] || 0) + ' • Gesamt: ' + total;
+          }
+
+          queueEl.innerHTML = '';
+          const list = Array.isArray(pendingData.pending) ? pendingData.pending : [];
+          if (!list.length) {
+            queueEl.textContent = 'Keine offenen Badge-Einreichungen.';
+            return;
+          }
+
+          list.forEach((item) => {
+            const row = document.createElement('div');
+            row.className = 'pending-row';
+
+            const img = document.createElement('img');
+            img.src = item.url;
+            img.alt = item.title;
+            img.style.cssText = 'width:24px;height:24px;object-fit:contain;';
+
+            const meta = document.createElement('div');
+            meta.style.cssText = 'flex:1;font-size:12px;';
+            meta.textContent =
+              item.title +
+              ' • Ziel-ID: ' +
+              item.targetUserId +
+              ' • von ' +
+              (item.submittedByName || item.submittedById);
+
+            const okBtn = document.createElement('button');
+            okBtn.type = 'button';
+            okBtn.textContent = 'Freigeben';
+            okBtn.onclick = async () => {
+              await fetch(WORKER_BASE + '/api/badges/approve', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-Admin-Key': key },
+                body: JSON.stringify({ id: item.id })
+              });
+              loadAdminData();
+            };
+
+            const noBtn = document.createElement('button');
+            noBtn.type = 'button';
+            noBtn.textContent = 'Ablehnen';
+            noBtn.onclick = async () => {
+              await fetch(WORKER_BASE + '/api/badges/reject', {
+                method: 'POST',
+headers: { 'Content-Type': 'application/json', 'X-Admin-Key': key },
+body: JSON.stringify({ id: item.id })
+});
+loadAdminData();
+};
+row.append(img, meta, okBtn, noBtn);
+queueEl.appendChild(row);
+});
+} catch {
+statusEl.textContent = 'Verbindung zum Worker fehlgeschlagen.';
+}
+}
+saveBtn.addEventListener('click', async () => {
+const key = getKey();
+if (!key) return;
+saveStatusEl.textContent = 'Speichere...';
+try {
+const res = await fetch(WORKER_BASE + '/api/help', {
+method: 'PUT',
+headers: {
+'Content-Type': 'application/json',
+'X-Admin-Key': key
+},
+body: JSON.stringify({ content: editorEl.value })
+});
+if (!res.ok) {
+saveStatusEl.textContent = 'Fehler: ' + (await res.text());
+return;
+}
+const saved = await res.json();
+rawHelpText = editorEl.value;
+renderSimpleMarkup(rawHelpText);
+updatedEl.textContent =
+'Zuletzt aktualisiert: ' + new Date(saved.updatedAt).toLocaleString('de-DE');
+saveStatusEl.textContent = 'Gespeichert.';
+} catch {
+saveStatusEl.textContent = 'Speichern fehlgeschlagen.';
+}
+});
+form.addEventListener('submit', (e) => {
+e.preventDefault();
+const val = pwInput.value.trim();
+if (!val) return;
+sessionStorage.setItem(SESSION_KEY, val);
+pwInput.value = '';
+loadAdminData();
+});
+logoutBtn.addEventListener('click', () => {
+sessionStorage.removeItem(SESSION_KEY);
+logoutBtn.style.display = 'none';
+panelEl.style.display = 'none';
+statusEl.textContent = 'Abgemeldet.';
+});
+loadHelpDocument().then(() => {
+if (getKey()) {
+document.getElementById('adminBox').open = true;
+loadAdminData();
+}
+});
+})();
+  </script>
+</body>
+</html>

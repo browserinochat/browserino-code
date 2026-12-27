@@ -1,0 +1,691 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Browserino</title>
+<link rel="stylesheet" href="./styles.css?v=2" />
+  <meta name="description" content="Browserino ist ein leichter Twitch-Chat-Client im Browser mit 7TV-, BTTV-, FFZ- und Twitch-Emotes, Name-Paints, Badges, Replies und Mod-Tools." />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://chat.browserino.workers.dev" />
+  <link rel="icon" type="image/png" href="./favicon.png" />
+</head>
+<body style="display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden;margin:0;background:#0e0e10;color:#efeff1;font-family:sans-serif;">
+  <div id="titleBar">
+    <span class="app-title">Browserino</span>
+    <span class="app-version">v1.1.3</span>
+    <div id="titleBarRight">
+      <button id="manualLoginBtn" type="button">Twitch Login</button>
+      <div id="twitchProfileBox" style="display:none;align-items:center;gap:6px;">
+        <img id="twitchAvatarImg" alt="" style="width:18px;height:18px;border-radius:50%;object-fit:cover;" />
+        <span id="twitchProfileName" style="font-size:12px;font-weight:600;color:#e6e6e6;"></span>
+        <button id="twitchLogoutBtn" type="button">Logout</button>
+      </div>
+    </div>
+  </div>
+
+  <header style="display:flex;align-items:center;gap:8px;padding:6px 10px;background:#18181b;border-bottom:1px solid #2f2f35;flex-wrap:wrap;">
+    <nav id="tabBar" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"></nav>
+
+    <form id="addChannelForm" style="display:flex;align-items:center;gap:4px;">
+      <input id="channelInput" type="text" placeholder="Kanal hinzufügen..." style="padding:4px 8px;background:#0e0e10;color:#efeff1;border:1px solid #3a3a44;border-radius:4px;" />
+      <button type="submit" title="Kanal hinzufügen" style="padding:4px 8px;cursor:pointer;">+</button>
+      <button id="removeChannelBtn" type="button" title="Aktiven Kanal löschen" style="padding:4px 8px;background:#3a1d24;color:#ff8a8a;border:1px solid #6e2d3b;border-radius:4px;cursor:pointer;">×</button>
+    </form>
+
+  </header>
+
+  <main id="chatContainer" style="flex:1;overflow-y:auto;padding:8px 10px;"></main>
+
+  <div id="replyBanner" style="display:none;align-items:center;gap:8px;padding:4px 10px;background:#23232a;border-top:1px solid #3a3a44;font-size:12px;color:#adadb8;">
+    <span id="replyBannerText" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
+    <button id="cancelReplyBtn" type="button" style="cursor:pointer;">×</button>
+  </div>
+
+  <footer id="chatInputBar" style="display:flex;align-items:center;gap:6px;padding:8px 10px;background:#18181b;border-top:1px solid #2f2f35;">
+    <select id="targetChannelSelect" style="padding:6px 8px;background:#0e0e10;color:#efeff1;border:1px solid #3a3a44;border-radius:4px;"></select>
+    <input id="chatMessageInput" type="text" placeholder="Nachricht schreiben..." style="flex:1;padding:6px 10px;background:#0e0e10;color:#efeff1;border:1px solid #3a3a44;border-radius:4px;" />
+    <button id="chatSendBtn" type="button" style="padding:6px 12px;background:#9147ff;color:#fff;border:0;border-radius:4px;cursor:pointer;">Senden</button>
+    <button id="jumpToBottom" type="button" style="padding:6px 10px;cursor:pointer;">⬇ Ende</button>
+  </footer>
+
+  <script src="./sevenTv.js"></script>
+  <script src="./app.js"></script>
+  <script src="./twitch.js"></script>
+   <script>
+    const REDIRECT_URI = window.location.origin;
+    const OAUTH_AUTHORIZE_URL = 'https://' + 'id.twitch.tv' + '/oauth2/authorize';
+    const EVENTSUB_WS_URL = 'wss://' + 'eventsub.wss.twitch.tv' + '/ws';
+    const HELIX_BASE = 'https://' + 'api.twitch.tv' + '/helix';
+    const CLIENT_ID_KEY = 'chatterino_twitch_client_id_v1';
+    const DEFAULT_CLIENT_ID = 'ijy5rds87qhfeyoxo284eueaan5lnv';
+    localStorage.setItem(CLIENT_ID_KEY, DEFAULT_CLIENT_ID);
+
+    const TOKEN_KEY = 'chatterino_twitch_token_v1';
+    const CHANNELS_KEY = 'chatterino_channels_v1';
+
+    const clientInput = document.getElementById('clientIdInput');
+    if (clientInput) {
+      clientInput.value = localStorage.getItem(CLIENT_ID_KEY) || '';
+    }
+
+    const broadcasterIds = new Map();
+    const subscribedIds = new Set();
+    let wsSessionId = null;
+    let eventSubWs = null;
+    window.activeReply = null;
+
+    function getChannels() {
+      try {
+        const list = JSON.parse(localStorage.getItem(CHANNELS_KEY) || '[]');
+        return Array.isArray(list) ? list : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveChannels(list) {
+      localStorage.setItem(CHANNELS_KEY, JSON.stringify(list));
+    }
+
+    function refreshChannelSelect() {
+      const sel = document.getElementById('targetChannelSelect');
+      if (!sel) return;
+      const current = sel.value;
+      const channels = getChannels();
+      sel.innerHTML = '';
+      channels.forEach((ch) => {
+        const opt = document.createElement('option');
+        opt.value = ch;
+        opt.textContent = '#' + ch;
+        sel.appendChild(opt);
+      });
+      if (current && channels.includes(current)) {
+        sel.value = current;
+      }
+    }
+    async function subscribeChannelEvents(login) {
+      const tc = window.twitchChat;
+      if (!tc || !tc.token || !tc.clientId || !wsSessionId) {
+        console.warn('EventSub wartet auf Login/Session:', {
+          hasToken: Boolean(tc && tc.token),
+          hasClientId: Boolean(tc && tc.clientId),
+          wsSessionId
+        });
+        return;
+      }
+
+      if (!tc.currentUser) {
+        await tc.fetchUser().catch((err) => {
+          console.error('fetchUser fehlgeschlagen:', err);
+          return null;
+        });
+      }
+      if (!tc.currentUser) return;
+
+      let bId = broadcasterIds.get(login);
+      if (!bId) {
+        const user = await tc.fetchUser(login).catch((err) => {
+          console.error('Kanal-Lookup fehlgeschlagen:', login, err);
+          return null;
+        });
+        if (!user) return;
+        bId = user.id;
+        broadcasterIds.set(login, bId);
+        if (window.sevenTv) {
+          window.sevenTv.loadChannelEmotes(login, bId);
+        }
+        if (window.extraEmotes) {
+          window.extraEmotes.loadChannelExtraEmotes(login, bId);
+        }
+        if (window.twitchBadges) {
+          window.twitchBadges.loadChannelBadges(login, bId);
+        }
+      }
+      if (subscribedIds.has(bId)) return;
+      subscribedIds.add(bId);
+
+      const types = [
+        'channel.chat.message',
+        'channel.chat.notification',
+        'channel.chat.message_delete',
+        'channel.chat.clear_user_messages',
+        'channel.chat.clear'
+      ];
+
+      for (const type of types) {
+        try {
+          const res = await fetch(HELIX_BASE + '/eventsub/subscriptions', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Client-Id': tc.clientId,
+              Authorization: 'Bearer ' + tc.token
+            },
+            body: JSON.stringify({
+              type,
+              version: '1',
+              condition: {
+                broadcaster_user_id: bId,
+                user_id: tc.currentUser.id
+              },
+              transport: {
+                method: 'websocket',
+                session_id: wsSessionId
+              }
+            })
+          });
+          if (!res.ok) {
+            const errBody = await res.text();
+            console.error('EventSub Abo Fehler:', login, type, res.status, errBody);
+            if (res.status === 401 || res.status === 403) {
+              subscribedIds.delete(bId);
+            }
+          } else {
+            console.log('EventSub Abo aktiv:', login, type);
+          }
+        } catch (err) {
+          subscribedIds.delete(bId);
+          console.error('EventSub Netzwerkfehler:', login, type, err);
+        }
+      }
+    }
+
+    let reconnectTimer = null;
+
+    function connectEventSub(customUrl) {
+      const tc = window.twitchChat;
+      if (!tc || !tc.token || !tc.clientId) {
+        console.warn('EventSub nicht gestartet: Token oder Client-ID fehlt.');
+        return;
+      }
+      if (eventSubWs && !customUrl) return;
+
+      const ws = new WebSocket(customUrl || EVENTSUB_WS_URL);
+      eventSubWs = ws;
+
+      ws.onmessage = async (evt) => {
+        const msg = JSON.parse(evt.data);
+        const msgType = msg.metadata && msg.metadata.message_type;
+
+        if (msgType === 'session_welcome') {
+          wsSessionId = msg.payload.session.id;
+          subscribedIds.clear();
+          console.log('EventSub verbunden, Session:', wsSessionId);
+          for (const ch of getChannels()) {
+            await subscribeChannelEvents(ch);
+          }
+          return;
+        }
+
+        if (msgType === 'session_reconnect') {
+          const nextUrl = msg.payload.session && msg.payload.session.reconnect_url;
+          if (nextUrl) connectEventSub(nextUrl);
+          return;
+        }
+
+        if (msgType !== 'notification') return;
+        const subType = msg.metadata.subscription_type;
+        const ev = msg.payload.event;
+        const chLogin = (ev.broadcaster_user_login || '').toLowerCase();
+
+        if (subType === 'channel.chat.message' && typeof window.addMessage === 'function') {
+          window.addMessage(chLogin, {
+            id: ev.message_id,
+            badges: Array.isArray(ev.badges) ? ev.badges : [],
+            reply: ev.reply
+              ? {
+                  parentMessageId: ev.reply.parent_message_id,
+                  parentUserName: ev.reply.parent_user_name || ev.reply.parent_user_login || '',
+                  parentMessageBody: ev.reply.parent_message_body || ''
+                }
+              : null,
+            channelLogin: chLogin,
+            userId: ev.chatter_user_id,
+            userName: ev.chatter_user_name || ev.chatter_user_login,
+            color: ev.color || '#9147ff',
+            text: (ev.message && ev.message.text) || '',
+            fragments:
+              window.sevenTv && ev.message
+                ? window.sevenTv.buildTwitchFragments(ev.message.fragments)
+                : null,
+            timestamp: Date.now()
+          });
+        } else if (
+          subType === 'channel.chat.notification' &&
+          typeof window.addMessage === 'function'
+        ) {
+          const noticeTypes = [
+            'sub',
+            'resub',
+            'sub_gift',
+            'community_sub_gift',
+            'gift_paid_upgrade',
+            'prime_paid_upgrade',
+            'pay_it_forward'
+          ];
+          if (noticeTypes.includes(ev.notice_type)) {
+            window.addMessage(chLogin, {
+              id: ev.message_id || 'notice-' + Date.now(),
+              badges: Array.isArray(ev.badges) ? ev.badges : [],
+              channelLogin: chLogin,
+              userId: ev.chatter_user_id || '',
+              userName: ev.chatter_is_anonymous
+                ? 'Anonymer Gifter'
+                : (ev.chatter_user_name || ev.chatter_user_login || ''),
+              color: ev.color || '#9147ff',
+              systemMessage: ev.system_message || 'Sub-Alert',
+              text: (ev.message && ev.message.text) || '',
+              fragments:
+                window.sevenTv && ev.message
+                  ? window.sevenTv.buildTwitchFragments(ev.message.fragments)
+                  : null,
+              isSubAlert: true,
+              timestamp: Date.now()
+            });
+          }
+        } else if (
+          subType === 'channel.chat.message_delete' &&
+          typeof window.markMessageDeleted === 'function'
+        ) {
+          window.markMessageDeleted(chLogin, (m) => m.id === ev.message_id, 'single');
+        } else if (
+          subType === 'channel.chat.clear_user_messages' &&
+          typeof window.markMessageDeleted === 'function'
+        ) {
+          window.markMessageDeleted(chLogin, (m) => m.userId === ev.target_user_id, 'user_clear');
+        } else if (
+          subType === 'channel.chat.clear' &&
+          typeof window.markMessageDeleted === 'function'
+        ) {
+          window.markMessageDeleted(chLogin, () => true, 'room_clear');
+        }
+      };
+
+      ws.onclose = () => {
+        if (eventSubWs === ws) {
+          eventSubWs = null;
+          wsSessionId = null;
+          subscribedIds.clear();
+          clearTimeout(reconnectTimer);
+          reconnectTimer = setTimeout(() => connectEventSub(), 3000);
+        }
+      };
+    }
+
+    async function activateChannel(rawName) {
+      const login = String(rawName || '').trim().replace(/^#/, '').toLowerCase();
+      if (!login || login === 'merged') return;
+
+      const list = getChannels();
+      if (!list.includes(login)) {
+        list.push(login);
+        saveChannels(list);
+      }
+      refreshChannelSelect();
+      if (typeof window.addChannel === 'function') {
+        window.addChannel(login);
+      }
+
+      if (window.twitchChat) {
+        window.twitchChat.getChatHistory(login, 500).catch(() => {});
+        await subscribeChannelEvents(login);
+      }
+    }
+
+    function deleteChannel(rawName) {
+      const sel = document.getElementById('targetChannelSelect');
+      const active = typeof window.getActiveTab === 'function' ? window.getActiveTab() : '';
+      const fallback =
+        active && active !== 'merged' && active !== 'mentions' ? active : (sel ? sel.value : '');
+      const login = String(rawName || fallback || '').trim().replace(/^#/, '').toLowerCase();
+      if (!login || login === 'merged' || login === 'mentions') return;
+
+      if (!window.confirm('Kanal #' + login + ' wirklich schließen?')) {
+        return;
+      }
+
+      const updated = getChannels().filter((ch) => ch !== login);
+      saveChannels(updated);
+
+      const bId = broadcasterIds.get(login);
+      if (bId) {
+        subscribedIds.delete(bId);
+        broadcasterIds.delete(login);
+      }
+
+      if (typeof window.removeChannel === 'function') {
+        window.removeChannel(login);
+      }
+      refreshChannelSelect();
+    }
+
+    window.setReplyTarget = function (msg) {
+      if (!msg || !msg.id) return;
+      window.activeReply = {
+        id: msg.id,
+        channelLogin: msg.channelLogin,
+        userName: msg.userName || '',
+        text: msg.text || ''
+      };
+      const banner = document.getElementById('replyBanner');
+      const bannerText = document.getElementById('replyBannerText');
+      if (banner && bannerText) {
+        bannerText.textContent = 'Antwort an @' + msg.userName + ': ' + msg.text;
+        banner.style.display = 'flex';
+      }
+      const chatInput = document.getElementById('chatMessageInput');
+      if (chatInput) chatInput.focus();
+    };
+
+    window.clearReplyTarget = function () {
+      window.activeReply = null;
+      const banner = document.getElementById('replyBanner');
+      if (banner) banner.style.display = 'none';
+    };
+
+    const cancelReplyBtn = document.getElementById('cancelReplyBtn');
+    if (cancelReplyBtn) {
+      cancelReplyBtn.addEventListener('click', window.clearReplyTarget);
+    }
+
+       const loginBtn = document.getElementById('manualLoginBtn');
+    if (loginBtn) {
+      loginBtn.addEventListener('click', () => {
+        localStorage.setItem(CLIENT_ID_KEY, DEFAULT_CLIENT_ID);
+        const url = new URL(OAUTH_AUTHORIZE_URL);
+        url.searchParams.set('client_id', DEFAULT_CLIENT_ID);
+        url.searchParams.set('redirect_uri', REDIRECT_URI);
+        url.searchParams.set('response_type', 'token');
+        url.searchParams.set(
+          'scope',
+          'user:read:chat user:write:chat moderator:manage:chat_messages moderator:manage:banned_users channel:read:redemptions'
+        );
+        window.location.href = url.toString();
+      });
+    }
+    async function refreshAuthUi() {
+      const oldBtn = document.getElementById('twitchLoginBtn');
+      if (oldBtn) oldBtn.style.display = 'none';
+
+      const loginEl = document.getElementById('manualLoginBtn');
+      const boxEl = document.getElementById('twitchProfileBox');
+      const avatarEl = document.getElementById('twitchAvatarImg');
+      const nameEl = document.getElementById('twitchProfileName');
+      const tc = window.twitchChat;
+
+      if (!tc || !tc.token) {
+        if (loginEl) loginEl.style.display = 'inline-block';
+        if (boxEl) boxEl.style.display = 'none';
+        return;
+      }
+
+      if (!tc.currentUser) {
+        await tc.fetchUser().catch(() => null);
+      }
+
+      if (!tc.currentUser) {
+        if (loginEl) loginEl.style.display = 'inline-block';
+        if (boxEl) boxEl.style.display = 'none';
+        return;
+      }
+
+      if (loginEl) loginEl.style.display = 'none';
+      if (boxEl) boxEl.style.display = 'flex';
+      if (avatarEl && tc.currentUser.profile_image_url) {
+        avatarEl.src = tc.currentUser.profile_image_url;
+        avatarEl.alt = tc.currentUser.display_name || '';
+      }
+         if (nameEl) {
+        nameEl.textContent = tc.currentUser.display_name || tc.currentUser.login || '';
+      }
+      const msgInputEl = document.getElementById('chatMessageInput');
+      if (msgInputEl) {
+        const display = tc.currentUser.display_name || tc.currentUser.login || '';
+        msgInputEl.placeholder = display ? `Send message as ${display}...` : 'Send message...';
+      }
+    }
+
+    const logoutBtn = document.getElementById('twitchLogoutBtn');
+    if (logoutBtn) {
+      logoutBtn.addEventListener('click', () => {
+        if (window.twitchChat) {
+          window.twitchChat.logout();
+        } else {
+          localStorage.removeItem(TOKEN_KEY);
+        }
+        if (eventSubWs) {
+          eventSubWs.close();
+          eventSubWs = null;
+        }
+        wsSessionId = null;
+        subscribedIds.clear();
+        refreshAuthUi();
+      });
+    }
+
+    refreshAuthUi();
+
+
+    const addForm = document.getElementById('addChannelForm');
+    if (addForm) {
+      addForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const chInput = document.getElementById('channelInput');
+        const name = chInput ? chInput.value.trim() : '';
+        if (!name) return;
+        activateChannel(name);
+        if (chInput) chInput.value = '';
+      });
+    }
+
+    const removeBtn = document.getElementById('removeChannelBtn');
+    if (removeBtn) {
+      removeBtn.addEventListener('click', () => {
+        const chInput = document.getElementById('channelInput');
+        deleteChannel(chInput ? chInput.value : '');
+        if (chInput) chInput.value = '';
+      });
+    }
+
+    async function handleSend() {
+      const input = document.getElementById('chatMessageInput');
+      const sel = document.getElementById('targetChannelSelect');
+      const text = input ? input.value.trim() : '';
+      if (!text) return;
+
+      const active = typeof window.getActiveTab === 'function' ? window.getActiveTab() : '';
+      const channels = getChannels();
+      const target =
+        active && active !== 'merged' ? active : (sel && sel.value ? sel.value : channels[0] || '');
+      if (!target) {
+        alert('Bitte zuerst oben einen Twitch-Kanal hinzufügen.');
+        return;
+      }
+
+      const tc = window.twitchChat;
+      if (tc && tc.token && tc.clientId) {
+        let bId = broadcasterIds.get(target);
+        if (!bId) {
+          const user = await tc.fetchUser(target).catch(() => null);
+          bId = user && user.id;
+          if (bId) broadcasterIds.set(target, bId);
+        }
+        if (bId) {
+          const replyId =
+            window.activeReply && window.activeReply.channelLogin === target
+              ? window.activeReply.id
+              : undefined;
+          await tc
+            .sendMessage(bId, tc.currentUser && tc.currentUser.id, text, replyId)
+            .catch((err) => {
+              alert(err.message);
+            });
+          window.clearReplyTarget();
+        }
+      }
+
+      if (input) {
+        input.value = '';
+        input.focus();
+      }
+    }
+
+    let acMatches = [];
+    let acIndex = 0;
+    let acBasePrefix = '';
+
+    const chatMsgInput = document.getElementById('chatMessageInput');
+    if (chatMsgInput) {
+      chatMsgInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Shift') return;
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          acMatches = [];
+          handleSend();
+          return;
+        }
+        if (e.key !== 'Tab') {
+          acMatches = [];
+          return;
+        }
+        if (!window.sevenTv || typeof window.sevenTv.getEmoteCodes !== 'function') return;
+
+        e.preventDefault();
+        if (!acMatches.length) {
+          const val = chatMsgInput.value;
+          const lastSpace = val.lastIndexOf(' ');
+          const before = val.slice(0, lastSpace + 1);
+          const currentWord = val.slice(lastSpace + 1).trim();
+          if (!currentWord) return;
+
+          const active = typeof window.getActiveTab === 'function' ? window.getActiveTab() : '';
+          const sel = document.getElementById('targetChannelSelect');
+          const channels = getChannels();
+          const channel =
+            active && active !== 'merged' ? active : (sel && sel.value ? sel.value : channels[0] || '');
+          const lower = currentWord.toLowerCase();
+
+          acBasePrefix = before;
+          acMatches = window.sevenTv
+            .getEmoteCodes(channel)
+            .filter((code) => code.toLowerCase().startsWith(lower))
+            .sort((a, b) => a.length - b.length || a.localeCompare(b));
+          acIndex = 0;
+        } else {
+          acIndex = (acIndex + (e.shiftKey ? -1 : 1) + acMatches.length) % acMatches.length;
+        }
+
+        if (acMatches.length) {
+          chatMsgInput.value = acBasePrefix + acMatches[acIndex];
+        }
+      });
+    }
+
+    const sendBtn = document.getElementById('chatSendBtn');
+    if (sendBtn) {
+      sendBtn.addEventListener('click', handleSend);
+    }
+
+    refreshChannelSelect();
+    getChannels().forEach((ch) => {
+      if (window.twitchChat) {
+        window.twitchChat.getChatHistory(ch, 500).catch(() => {});
+      }
+    });
+    const INPUT_HISTORY_KEY = 'chatterino_input_history_v1';
+    let sentHistory = [];
+    try {
+      const parsed = JSON.parse(localStorage.getItem(INPUT_HISTORY_KEY) || '[]');
+      if (Array.isArray(parsed)) sentHistory = parsed;
+    } catch {
+      sentHistory = [];
+    }
+    let sentHistoryIdx = -1;
+    let draftBeforeHist = '';
+
+    function recordInputHistory(text) {
+      const clean = String(text || '').trim();
+      if (!clean) return;
+      const cfg = window.chatterinoSettings ? window.chatterinoSettings.get() : null;
+      if (cfg && cfg.chat && cfg.chat.keepInputHistory === false) return;
+
+      if (sentHistory[sentHistory.length - 1] !== clean) {
+        sentHistory.push(clean);
+        if (sentHistory.length > 100) sentHistory.shift();
+        try {
+          localStorage.setItem(INPUT_HISTORY_KEY, JSON.stringify(sentHistory));
+        } catch {
+          // Speicherlimit still abfangen
+        }
+      }
+      sentHistoryIdx = -1;
+      draftBeforeHist = '';
+    }
+
+    const histInput = document.getElementById('chatMessageInput');
+    if (histInput) {
+      histInput.addEventListener('keydown', (e) => {
+        const popup = document.getElementById('emoteSuggestPopup');
+        if (popup && popup.style.display === 'flex') return;
+
+        if (e.key === 'Enter' && !e.shiftKey) {
+          recordInputHistory(histInput.value);
+          return;
+        }
+
+        if (e.key === 'ArrowUp') {
+          if (!sentHistory.length) return;
+          e.preventDefault();
+          if (sentHistoryIdx === -1) {
+            draftBeforeHist = histInput.value;
+            sentHistoryIdx = sentHistory.length - 1;
+          } else if (sentHistoryIdx > 0) {
+            sentHistoryIdx -= 1;
+          }
+          histInput.value = sentHistory[sentHistoryIdx];
+          return;
+        }
+
+        if (e.key === 'ArrowDown') {
+          if (sentHistoryIdx === -1) return;
+          e.preventDefault();
+          if (sentHistoryIdx < sentHistory.length - 1) {
+            sentHistoryIdx += 1;
+            histInput.value = sentHistory[sentHistoryIdx];
+          } else {
+            sentHistoryIdx = -1;
+            histInput.value = draftBeforeHist;
+          }
+        }
+      });
+    }
+
+    const histSendBtn = document.getElementById('chatSendBtn');
+    if (histSendBtn && histInput) {
+      histSendBtn.addEventListener(
+        'click',
+        () => {
+          recordInputHistory(histInput.value);
+        },
+        true
+      );
+    }
+
+    connectEventSub();
+  </script>
+</body>
+</html>
+<script src="./twitchBadges.js"></script>
+<script src="./homiesBadges.js"></script>
+<script src="./extraBadges.js"></script>
+<script src="./pronouns.js"></script>
+<script src="./customBadges.js"></script>
+<script src="./sevenTv.js"></script>
+<script src="./sevenTvCosmetics.js"></script>
+<script src="./extraEmotes.js"></script>
+<script src="./app.js"></script>
+<script src="./twitch.js"></script>
+<script src="./userCard.js"></script>
+<script src="./settings.js"></script>
+<script src="./emoteMenu.js"></script>

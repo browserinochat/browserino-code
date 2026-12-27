@@ -1,0 +1,339 @@
+/* === Browserino - Chatterino Homies Look (Desktop + Mobile) === */
+:root {
+  --c-window: #111111;
+  --c-bar: #1b1b1b;
+  --c-split-bg: #191919;
+  --c-row-alt: #222222;
+  --c-border: #2c2c2c;
+  --c-tab-bg: #232323;
+  --c-tab-active: #2e2e2e;
+  --c-tab-accent: #4a90e2;
+  --c-text: #e6e6e6;
+  --c-muted: #7f7f7f;
+}
+
+html,
+body {
+  height: 100vh;
+  height: 100dvh;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--c-window) !important;
+  color: var(--c-text) !important;
+  font-family: "Segoe UI", "Inter", system-ui, sans-serif !important;
+  font-size: 13px;
+}
+
+#titleBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 8px;
+  background: #141414;
+  border-bottom: 1px solid #242424;
+  font-size: 12px;
+  color: #cfcfcf;
+  flex-shrink: 0;
+}
+
+#titleBar .app-title {
+  font-weight: 600;
+  color: #e6e6e6;
+  white-space: nowrap;
+}
+
+#titleBar .app-version {
+  color: #8a8a8a;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+#titleBarRight {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+header {
+  background: var(--c-bar) !important;
+  border-bottom: 1px solid var(--c-border) !important;
+  padding: 4px 6px 0 6px !important;
+  gap: 4px !important;
+  align-items: flex-end !important;
+  flex-shrink: 0;
+}
+
+#tabBar {
+  gap: 2px !important;
+  align-items: flex-end !important;
+}
+
+.tabBar-btn {
+  background: var(--c-tab-bg) !important;
+  color: #b8b8b8 !important;
+  border: 1px solid #2b2b2b !important;
+  border-bottom: none !important;
+  border-top: 2px solid transparent !important;
+  border-radius: 0 !important;
+  padding: 5px 10px !important;
+  font-size: 12px !important;
+  line-height: 1.2 !important;
+  cursor: pointer;
+}
+
+.tabBar-btn:hover {
+  background: #2a2a2a !important;
+  color: #ffffff !important;
+}
+
+.tabBar-btn.active {
+  background: var(--c-tab-active) !important;
+  color: #ffffff !important;
+  border-top-color: var(--c-tab-accent) !important;
+}
+
+#channelInput,
+#addChannelForm button,
+#manualLoginBtn,
+#twitchLogoutBtn,
+#openSettingsTabBtn {
+  border-radius: 0 !important;
+  border: 1px solid #303030 !important;
+  background: #232323 !important;
+  color: #dcdcdc !important;
+  font-size: 12px !important;
+  padding: 3px 7px !important;
+  cursor: pointer;
+}
+
+#addChannelForm {
+  margin-bottom: 3px;
+}
+
+#manualLoginBtn {
+  background: #4a90e2 !important;
+  color: #ffffff !important;
+  border-color: #4a90e2 !important;
+}
+
+#pinnedMessageBanner {
+  background: #232323 !important;
+  border-bottom: 1px solid #303030 !important;
+  border-left: 2px solid var(--c-tab-accent) !important;
+  padding: 4px 8px !important;
+  font-size: 12px !important;
+  flex-shrink: 0;
+}
+
+#chatContainer {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overflow-wrap: anywhere;
+  background: var(--c-split-bg) !important;
+  padding: 2px 0 !important;
+  scrollbar-width: thin;
+  scrollbar-color: #3a3a3a #141414;
+}
+
+#chatContainer::-webkit-scrollbar {
+  width: 8px;
+}
+
+#chatContainer::-webkit-scrollbar-track {
+  background: #141414;
+}
+
+#chatContainer::-webkit-scrollbar-thumb {
+  background: #3a3a3a;
+}
+
+#chatContainer .message {
+  padding: 2px 8px !important;
+  line-height: 1.45 !important;
+  border-radius: 0 !important;
+}
+
+#chatContainer .timestamp {
+  color: var(--c-muted) !important;
+  font-size: 12px !important;
+  margin-right: 3px;
+}
+
+#chatContainer .channel-badge {
+  color: #8c8c8c !important;
+  font-size: 12px !important;
+}
+
+#chatContainer .message > button {
+  opacity: 0;
+  border: 0 !important;
+  background: transparent !important;
+  color: #9e9e9e !important;
+  padding: 0 2px !important;
+  margin-right: 2px !important;
+  transition: opacity 0.1s ease;
+}
+
+#chatContainer .message:hover > button {
+  opacity: 0.85;
+}
+
+#chatInputBar {
+  flex-shrink: 0;
+  background: #141414 !important;
+  border-top: 1px solid var(--c-border) !important;
+  padding: 4px 6px max(6px, env(safe-area-inset-bottom)) 6px !important;
+  gap: 4px !important;
+}
+
+#targetChannelSelect,
+#chatMessageInput,
+#chatSendBtn,
+#jumpToBottom {
+  background: #1b1b1b !important;
+  color: #e6e6e6 !important;
+  border: 1px solid #2b2b2b !important;
+  border-radius: 0 !important;
+  font-size: 13px !important;
+}
+
+#chatMessageInput::placeholder {
+  color: #6e6e6e;
+}
+
+@media (hover: none) {
+  #chatContainer .message > button {
+    opacity: 0.55;
+  }
+}
+
+@media (max-width: 720px) {
+  header {
+    padding: 4px 6px 0 6px !important;
+    gap: 4px !important;
+  }
+
+  #tabBar {
+    width: 100%;
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  #tabBar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tabBar-btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  #addChannelForm {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  #channelInput {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: 100%;
+    font-size: 16px !important;
+  }
+
+  #targetChannelSelect {
+    max-width: 96px;
+    font-size: 14px !important;
+    padding: 6px 4px !important;
+  }
+
+  #chatMessageInput {
+    min-width: 0;
+    font-size: 16px !important;
+    padding: 6px 8px !important;
+  }
+
+  #chatSendBtn,
+  #jumpToBottom {
+    flex-shrink: 0;
+    padding: 6px 8px !important;
+    font-size: 13px !important;
+  }
+}
+
+#titleBar {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  padding: 3px 8px !important;
+  background: #111111 !important;
+  border-bottom: 1px solid #262626 !important;
+}
+
+#titleBarRight {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 6px !important;
+  margin-left: auto !important;
+}
+
+#tabBar {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: flex-end !important;
+  gap: 1px !important;
+  padding: 2px 4px 0 4px !important;
+  background: #141414 !important;
+}
+
+#tabBar .tabBar-btn {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  background: #1e1e1e !important;
+  color: #a8a8a8 !important;
+  border: 1px solid #2a2a2a !important;
+  border-bottom: none !important;
+  border-top: 2px solid transparent !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 5px 10px !important;
+  margin: 0 !important;
+  font-family: "Segoe UI", "Inter", system-ui, sans-serif !important;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  line-height: 1.2 !important;
+  cursor: pointer !important;
+}
+
+#tabBar .tabBar-btn:hover {
+  background: #272727 !important;
+  color: #e6e6e6 !important;
+}
+
+#tabBar .tabBar-btn.active {
+  background: #2c2c2c !important;
+  color: #ffffff !important;
+  border-color: #363636 !important;
+  border-bottom: none !important;
+  border-top: 2px solid #4a90e2 !important;
+}
+
+#chatContainer .message img[data-emote-code] {
+  cursor: pointer;
+  transition: transform 0.1s ease;
+  position: relative;
+}
+
+#chatContainer .message img[data-emote-code]:hover {
+  transform: scale(1.35);
+  z-index: 20;
+}
