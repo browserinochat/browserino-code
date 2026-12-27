@@ -1,12 +1,11 @@
-// pronouns.js - Twitch Chat Pronouns (Alejo API) mit Sitzungs-Cache
 
 (function () {
   'use strict';
 
   const PRONOUNS_API = 'https://' + 'pronouns.alejo.io' + '/api';
-  const displayMap = new Map(); // id -> display (z. B. "sheher" -> "She/Her")
-  const userCache = new Map(); // login -> string | null
-  const pending = new Map(); // login -> Array<callback>
+  const displayMap = new Map(); 
+  const userCache = new Map(); 
+  const pending = new Map(); 
 
   async function loadPronounDefinitions() {
     try {
@@ -20,7 +19,7 @@
         }
       });
     } catch {
-      // Netzwerk- oder CORS-Fehler still abfangen
+     
     }
   }
 
