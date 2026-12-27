@@ -20,7 +20,7 @@
         if (Array.isArray(list)) userBadges.set(String(uid), list);
       });
     } catch {
-      // Läuft auch ohne API-Worker weiter
+      
     }
   }
 
@@ -119,26 +119,4 @@
     deleteBadgesForUser,
     getBadgesForUser: (uid) => userBadges.get(String(uid || '').trim()) || []
   };
-})();
-(function pingDailyUsage() {
-  try {
-    const today = new Date().toISOString().slice(0, 10);
-    if (localStorage.getItem('browserino_ping_day') === today) return;
-    let id = localStorage.getItem('browserino_client_id');
-    if (!id) {
-      id = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2));
-      localStorage.setItem('browserino_client_id', id);
-    }
-    fetch(API_BASE.replace(/\/api\/badges$/, '/api/ping'), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id })
-    })
-      .then((r) => {
-        if (r.ok) localStorage.setItem('browserino_ping_day', today);
-      })
-      .catch(() => {});
-  } catch {
-    // Speicher ggf. blockiert
-  }
 })();
